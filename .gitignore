@@ -26,9 +26,6 @@ dist-ssr
 # mac os
 **/.DS_Store
 
-# package-lock.json
-package-lock.json
-
 ##Environment var
 .env
 # Local Netlify folder

@@ -3,11 +3,14 @@
   "private": true,
   "version": "0.0.0",
   "type": "module",
+  "engines": {
+    "node": ">=24.22.3 <25"
+  },
   "scripts": {
     "dev": "node scripts/dev.js",
     "build": "tsc && vite build",
     "preview": "vite preview",
-    "rm": "rm -rf node_modules/ dist/ package-lock.json",
+    "rm": "rm -rf node_modules/ dist/",
     "lint": "eslint . --ext ts,tsx --report-unused-disable-directives --max-warnings 0",
     "deploy": "node ./scripts/deploy.js"
   },
@@ -83,7 +86,6 @@
   "msw": {
     "workerDirectory": "public"
   },
-  "packageManager": "yarn@1.22.22+sha512.a6b2f7906b721bba3d67d4aff083df04dad64c399707841b7acf00f6b133b7ac24255f2652fa22ae3534329dc6180534e98d17432037ff6fd140556e2bb3137e",
   "allowScripts": {
     "browser-tabs-lock@1.3.0": true,
     "fsevents@2.3.3": true
