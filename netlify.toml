@@ -1,14 +1,8 @@
-[functions]
-  external_node_modules = ["express"]
-  node_bundler = "esbuild"
-[[redirects]]
-  force = true
-  from = "/api/*"
-  status = 200
-  to = "/.netlify/functions/api/:splat"
-[[headers]]
-  for = "/*"
-    [headers.values]
-    Access-Control-Allow-Origin = "*"
-[dev]
-  autoLaunch = false
+[build]
+  # 資料表由 Payload migration 管理；不要建立 netlify/database/migrations，避免兩套重複執行
+  command = "npm run migrate && npm run build"
+  publish = ".next"
+
+# 用 CLI 建立的站台不會自動啟用，少了它所有頁面都會是 404
+[[plugins]]
+  package = "@netlify/plugin-nextjs"

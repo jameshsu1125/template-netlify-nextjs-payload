@@ -17,5 +17,9 @@ const cache = new Map<string, (onChange: () => void) => () => void>();
 export function useIsMobile(breakpoint = MOBILE_BREAKPOINT) {
   const query = `(max-width: ${breakpoint - 1}px)`;
   if (!cache.has(query)) cache.set(query, subscribeTo(query));
-  return useSyncExternalStore(cache.get(query)!, () => window.matchMedia(query).matches);
+  return useSyncExternalStore(
+    cache.get(query)!,
+    () => window.matchMedia(query).matches,
+    () => false, // 伺服器端沒有 window，先當作桌面版
+  );
 }

@@ -6,7 +6,6 @@ npm-debug.log*
 # Ignore artifacts:
 dist/
 .next/
-template/index.html
 
 # Dependency directories
 node_modules/
@@ -14,3 +13,12 @@ node_modules/
 # Ignore files
 package-lock.json
 public/.htaccess
+
+# Payload 產生的檔案
+src/app/(payload)/
+src/payload-types.ts
+src/migrations/
+
+# 外部來源，保持原樣
+.claude/skills/
+.csscomb.json

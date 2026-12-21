@@ -1,3 +1,5 @@
+'use client';
+
 // 專案修改：圓角改用 rounded-field（主題的 --field-radius）
 import * as React from 'react';
 import { type VariantProps } from 'class-variance-authority';

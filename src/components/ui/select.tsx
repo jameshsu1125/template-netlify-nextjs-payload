@@ -1,3 +1,5 @@
+'use client';
+
 // 專案修改：SelectTrigger 圓角改用 rounded-field（主題的 --field-radius）
 import * as React from 'react';
 import { cn } from '@/lib/utils';

@@ -10,6 +10,9 @@ lerna-debug.log*
 node_modules
 dist
 dist-ssr
+.next
+next-env.d.ts
+*.tsbuildinfo
 *.local
 
 # Editor directories and files
@@ -28,6 +31,8 @@ dist-ssr
 
 ##Environment var
 .env
+# 本機 PostgreSQL 資料
+.data
 # Local Netlify folder
 .netlify
 .superpowers/

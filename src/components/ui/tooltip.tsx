@@ -1,3 +1,5 @@
+'use client';
+
 // 專案修改：底色改用 neutral（主題的 daisyUI neutral，預設同 foreground）
 import * as React from 'react';
 import { cn } from '@/lib/utils';

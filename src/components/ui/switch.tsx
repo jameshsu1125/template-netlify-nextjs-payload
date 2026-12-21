@@ -1,3 +1,5 @@
+'use client';
+
 // 專案修改：rounded-full 改 rounded-selector（跟主題的選取元件圓角）
 import * as React from 'react';
 import { cn } from '@/lib/utils';

@@ -1,15 +1,35 @@
-@import url('../../tailwind.config.css');
+/* 只給前台用；Payload 後台有自己的樣式，不要在 (payload) 載入 */
+@import '../../tailwind.config.css';
 /* daisyUI 主題要在 tailwind.config.css 之後，才能蓋過 :root / .dark */
-@import url('./themes.css');
-body {
-  margin: 0;
+@import './themes.css';
 
-  text-size-adjust: none;
-  overscroll-behavior: none;
+/* 後台內文（RichText）的排版，顏色跟著目前主題 */
+.prose {
+  --tw-prose-body: var(--foreground);
+  --tw-prose-headings: var(--foreground);
+  --tw-prose-lead: var(--muted-foreground);
+  --tw-prose-links: var(--primary);
+  --tw-prose-bold: var(--foreground);
+  --tw-prose-counters: var(--muted-foreground);
+  --tw-prose-bullets: var(--muted-foreground);
+  --tw-prose-hr: var(--border);
+  --tw-prose-quotes: var(--foreground);
+  --tw-prose-quote-borders: var(--border);
+  --tw-prose-code: var(--foreground);
+  overflow-wrap: anywhere;
 }
-
-.App {
-  position: absolute;
-  width: 100%;
-  height: 100%;
+/* 中文沒有斜體字形；typography 預設的引號與反引號也不適合中文 */
+.prose blockquote {
+  font-style: normal;
+}
+.prose :is(blockquote p, code)::before,
+.prose :is(blockquote p, code)::after {
+  content: none;
+}
+.prose .list-check {
+  padding-inline-start: 0;
+}
+.prose .list-check input {
+  margin-inline-end: 0.5em;
+  accent-color: var(--primary);
 }

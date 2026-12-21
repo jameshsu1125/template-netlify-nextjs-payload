@@ -1,3 +1,5 @@
+'use client';
+
 // 專案修改：初次同步改用 requestAnimationFrame（見下方 useEffect）
 import * as React from 'react';
 import { cn } from '@/lib/utils';

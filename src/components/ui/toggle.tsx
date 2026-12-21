@@ -1,3 +1,5 @@
+'use client';
+
 // 專案修改：圓角改用 rounded-field；按下狀態改用 tertiary（主題的 daisyUI accent，預設同 accent）
 import * as React from 'react';
 import { cva, type VariantProps } from 'class-variance-authority';

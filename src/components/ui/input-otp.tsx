@@ -1,3 +1,5 @@
+'use client';
+
 // 專案修改：首尾格 rounded-*-md 改 rounded-*-field（跟主題的欄位圓角）
 import * as React from 'react';
 import { cn } from '@/lib/utils';
