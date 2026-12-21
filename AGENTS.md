@@ -15,7 +15,7 @@
 - Node 版本看 `.nvmrc`，先執行 `nvm use`。**Node 27 預覽版會讓所有頁面回 500。**
 - 套件管理用 npm，`package-lock.json` 要提交。不要用 yarn、`--legacy-peer-deps` 或 `npm audit fix --force`。
 - `payload` 與所有 `@payloadcms/*` 必須同一版，不加 `^`，要升就一起升。升級 `next` 前先查 `@payloadcms/next` 的 `peerDependencies`。
-- TypeScript 固定在 5.9（`.ncurc.json`）。
+- 批次更新時略過的套件列在 `.ncurc.json`：TypeScript 固定在 5.9；`graphql` 維持 16（Payload 的 `peerDependencies` 不支援 17，升級會安裝失敗）；`embedded-postgres` 維持 17（`.data/` 是 PostgreSQL 17 的資料，19 讀不了）；`@types/node` 跟著 `.nvmrc` 的 Node 主版本。
 - 環境變數範本是 `.env.example`（只放名稱），實際值放 `.env.local`。**不要讀出、輸出或提交 `.env*` 的值。** 只有要公開的變數才加 `NEXT_PUBLIC_`。
 
 | 指令                                                  | 作用                                                                   |

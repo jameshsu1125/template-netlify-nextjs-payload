@@ -1,4 +1,4 @@
 {
   "upgrade": false,
-  "reject": ["typescript"]
+  "reject": ["typescript", "graphql", "embedded-postgres", "@types/node"]
 }
