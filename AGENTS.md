@@ -18,18 +18,19 @@
 - TypeScript 固定在 5.9（`.ncurc.json`）。
 - 環境變數範本是 `.env.example`（只放名稱），實際值放 `.env.local`。**不要讀出、輸出或提交 `.env*` 的值。** 只有要公開的變數才加 `NEXT_PUBLIC_`。
 
-| 指令                                                  | 作用                                                |
-| :---------------------------------------------------- | :-------------------------------------------------- |
-| `npm run dev`                                         | 開發伺服器，`localhost:3000`                        |
-| `npm run db`                                          | 啟動本機 PostgreSQL，`localhost:54329`，Ctrl+C 停止 |
-| `npm run migrate`、`npm run migrate:create -- <名稱>` | 套用／產生 migration                                |
-| `npm run build` / `npm start`                         | 正式建置／啟動                                      |
-| `npm run lint`、`npm run typecheck`                   | 檢查                                                |
-| `npm run generate:types`                              | 改 collection 後更新 `src/payload-types.ts`         |
-| `npm run generate:importmap`                          | 加後台自訂元件後更新 `importMap.js`                 |
+| 指令                                                  | 作用                                                                   |
+| :---------------------------------------------------- | :--------------------------------------------------------------------- |
+| `npm run dev`                                         | 一次啟動資料庫、migration 與網站（`scripts/dev.js`），`localhost:3000` |
+| `npm run db`                                          | 只啟動本機 PostgreSQL，`localhost:54329`，Ctrl+C 停止                  |
+| `npm run migrate`、`npm run migrate:create -- <名稱>` | 套用／產生 migration                                                   |
+| `npm run build` / `npm start`                         | 正式建置／啟動                                                         |
+| `npm run lint`、`npm run typecheck`                   | 檢查                                                                   |
+| `npm run generate:types`                              | 改 collection 後更新 `src/payload-types.ts`                            |
+| `npm run generate:importmap`                          | 加後台自訂元件後更新 `importMap.js`                                    |
 
 ### 資料庫
 
+- `npm run dev` 固定連本機資料庫，忽略 `.env.local` 的 `NETLIFY_DB_URL`，避免自動 migration 改到遠端資料。Node 版本不對時會改用 nvm 已安裝的版本；其他指令仍要先 `nvm use`。在終端機執行時會自動開啟瀏覽器，`BROWSER=none` 可關閉。
 - 連線字串一律用 `NETLIFY_DB_URL`。本機設在 `.env.local`，Netlify 會自動提供。
 - 本機用 `npm run db` 啟動內嵌的 PostgreSQL 17（`scripts/db.js`，資料在 `.data/`）。**不要改用 `netlify dev` 附的資料庫**：它讓所有連線共用一個 session，實測會讓已提交的資料被別的連線 rollback 掉。
 - **資料表只由 Payload migration 變更**（`push: false`）。改 collection 後：`npm run generate:types` → `npm run migrate:create -- <名稱>` → 檢查產生的 SQL → `npm run migrate` → 連同 migration 一起提交。已經套用過的 migration 不要再改。

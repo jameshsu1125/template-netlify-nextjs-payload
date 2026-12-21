@@ -9,9 +9,7 @@
 1. 切換 Node 版本（需要 nvm）：`nvm use`
 2. 安裝套件：`npm install`
 3. 把 `.env.example` 複製成 `.env.local`，填入下表的值
-4. 啟動本機資料庫：`npm run db`。這個終端機要保持開著，按 Ctrl+C 停止
-5. 開另一個終端機，執行 `nvm use`，再建立資料表：`npm run migrate`
-6. 啟動網站：`npm run dev`，前台在 http://localhost:3000 ，後台在 http://localhost:3000/admin
+4. 啟動：`npm run dev`。會依序啟動本機資料庫、更新資料表、啟動網站並開啟瀏覽器，按 Ctrl+C 全部停止。不想自動開啟就用 `BROWSER=none npm run dev`。前台在 http://localhost:3000 ，後台在 http://localhost:3000/admin
 
 | 環境變數                                                                 | 用途                                                                               |
 | :----------------------------------------------------------------------- | :--------------------------------------------------------------------------------- |
@@ -111,8 +109,8 @@ email 驗證碼的安全性取決於信箱本身，請後台人員為信箱開�
 
 | 指令                                | 作用                                                  |
 | :---------------------------------- | :---------------------------------------------------- |
-| `npm run dev`                       | 開發伺服器                                            |
-| `npm run db`                        | 啟動本機 PostgreSQL，不需要 Docker                    |
+| `npm run dev`                       | 一次啟動資料庫、更新資料表、啟動網站                  |
+| `npm run db`                        | 只啟動本機 PostgreSQL（不需要 Docker），建置時用      |
 | `npm run migrate`                   | 套用資料庫 migration                                  |
 | `npm run migrate:create -- <名稱>`  | 改了 collection 後產生 migration                      |
 | `npm run build`、`npm start`        | 正式建置、啟動；建置會讀資料庫，要先執行 `npm run db` |
@@ -120,6 +118,6 @@ email 驗證碼的安全性取決於信箱本身，請後台人員為信箱開�
 | `npm run generate:types`            | 改了 collection 後更新型別                            |
 | `npm run generate:importmap`        | 加了後台自訂元件後更新對照表                          |
 
-本機資料放在 `.data/`，想清空就停止資料庫、刪掉這個資料夾，再重新啟動並執行 `npm run migrate`。
+本機資料放在 `.data/`，想清空就停止資料庫、刪掉這個資料夾，再執行 `npm run dev`。
 
 規則與結構見 [AGENTS.md](AGENTS.md)，主題見 [src/settings/README.md](src/settings/README.md)。
