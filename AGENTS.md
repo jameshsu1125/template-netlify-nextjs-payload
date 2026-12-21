@@ -152,7 +152,7 @@ src/
 
 - 命名：變數與函式 camelCase、元件 PascalCase、常數 SCREAMING_SNAKE_CASE、interface 以 `I` 開頭、type 以 `T` 開頭、enum 以 `Type` 結尾。Payload 的 collection 設定用 PascalCase（`Users`）。
 - 匯入用 `@/`（＝`src/`）；同資料夾用 `./`。例外：`payload.config.ts`、`storage.ts`、`access/`、`fields/` 與 `collections/` 用相對路徑。
-- `console.log` 和 `setTimeout` 會被自訂 ESLint 規則擋下（`eslint-rules/`），只允許 `console.warn`、`console.error`。
+- `console.log` 和 `setTimeout` 會被 ESLint 擋下（`eslint.config.js`），只允許 `console.warn`、`console.error`。
 - 格式交給 Prettier：`npx prettier --write <檔案>`。
 
 ## 5. UI
