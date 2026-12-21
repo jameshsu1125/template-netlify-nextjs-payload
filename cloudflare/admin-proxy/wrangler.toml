@@ -1,0 +1,8 @@
+# 部署前先改 name 與 ORIGIN
+name = "admin-proxy"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+
+[vars]
+# Netlify 站台的網址，結尾不要加 /
+ORIGIN = "https://your-site.netlify.app"

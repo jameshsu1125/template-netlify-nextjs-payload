@@ -21,11 +21,15 @@ const getPublicFiles = unstable_cache(
     const { docs } = await payload.find({
       collection: 'media',
       where: { id: { in: ids } },
-      select: { filename: true, prefix: true },
+      select: { filename: true, prefix: true, _objectKey: true },
       depth: 0,
       pagination: false,
     });
-    return docs.map(({ filename, prefix }) => ({ filename, prefix }));
+    // 瀏覽器直傳的檔案存在 `_objectKey` 資料夾下，少了它會找不到檔案
+    return docs.map(({ filename, prefix, _objectKey }) => ({
+      filename,
+      folder: posix.join(prefix ?? '', _objectKey ?? ''),
+    }));
   },
   ['public-files'],
   { tags: [PUBLIC_FILES_TAG], revalidate: HOUR },
@@ -41,7 +45,7 @@ export const getPublicFileUrl = async (filename: string): Promise<string | null>
   if (!file) return null;
 
   client ??= new S3Client(R2_CLIENT_CONFIG);
-  const Key = posix.join(file.prefix ?? '', filename);
+  const Key = posix.join(file.folder, filename);
   return getSignedUrl(client, new GetObjectCommand({ Bucket: R2_BUCKET_NAME, Key }), {
     expiresIn: DOWNLOAD_EXPIRES_IN,
   });

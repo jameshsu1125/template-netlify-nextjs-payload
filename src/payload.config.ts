@@ -17,6 +17,10 @@ export default buildConfig({
   admin: {
     user: Users.slug,
     importMap: { baseDir: dirname },
+    components: {
+      beforeLogin: ['/components/admin/login-notice#LoginNotice'],
+      logout: { Button: '/components/admin/logout-button#LogoutButton' },
+    },
   },
   collections: [Events, Pages, Media, Users],
   db: postgresAdapter({

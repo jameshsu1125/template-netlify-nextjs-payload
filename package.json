@@ -35,6 +35,7 @@
     "embla-carousel-react": "^8.6.0",
     "graphql": "^16.8.1",
     "input-otp": "^1.5.0",
+    "jose": "^5.10.0",
     "lucide-react": "^1.93.0",
     "next": "16.5.3",
     "payload": "3.97.0",

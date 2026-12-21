@@ -8,7 +8,7 @@
 
 **模板要保持通用**：客戶名稱、內容、網域不要寫死。網站名稱與主題只改 `src/settings/site.ts`。
 
-目前只有最小骨架。R2 上傳已在本機用真實 bucket 測過，**尚未在 Netlify 上和後台畫面實測**。`events`／`pages` 資料模型、角色權限、預覽與附件公開規則已完成；公開頁面（首頁、活動列表與歷史活動、活動詳情、介紹頁、404）、SEO 與頁面快取已完成。尚未完成：Cloudflare Access 登入、備份。不要把這些寫成已完成。
+目前只有最小骨架。`events`／`pages` 資料模型、角色權限、預覽與附件公開規則已完成；公開頁面（首頁、活動列表與歷史活動、活動詳情、介紹頁、404）、SEO 與頁面快取已完成。後台登入（Cloudflare Access）與 R2 上傳已完成，並在 Netlify 測試站實測過；**自訂網域尚未測過**，測試時用 `workers.dev` 網址。尚未完成：備份。不要把這些寫成已完成。
 
 ## 2. 環境
 
@@ -42,15 +42,16 @@
 
 - `@netlify/database` 沒有被程式引用，但**不要移除**：Netlify 靠它判斷要自動建立資料庫。
 - `netlify.toml` 的 `@netlify/plugin-nextjs` 不要移除，用 CLI 建立的站台少了它會全站 404。
+- `R2_BUCKET` 在 Netlify 要設成一般變數，不要勾機密：名稱若是常見字串，會被金鑰掃描誤判為外洩而部署失敗，錯誤訊息只有 `exit code: 2`。原因要看部署紀錄的 secret scan 結果。
 - 站台要設定 `PAYLOAD_SECRET`。`NETLIFY_DB_URL` 自動提供，不要自己設。
 - 用 `netlify deploy --remote` 部署會上傳整個資料夾，先確認不含 `.env*`。不要在 Mac 上建置後直接上傳，`sharp` 是分平台的原生套件。
-- 正式建置會擋掉「建立第一位管理員」（`src/collections/Users.ts`），所以部署後目前**無法建立任何帳號**，要等正式登入方式完成。不要為了方便測試而移除。
+- 部署後要設定下一節的四個變數才能登入後台；少設時沒有人能登入。
 
 ### 檔案上傳（R2）
 
 設定在 `src/storage.ts`，collection 在 `src/collections/Media.ts`；建立 bucket 的步驟見 `README.md`。
 
-2026-12-21 用腳本在本機實測過 9MB PDF：簽名、CORS、直傳、下載、刪除都正常。
+2026-12-21 在 Netlify 測試站從後台畫面實測 6MB PDF：直傳、公開下載、下架後拒絕下載、刪除都正常。
 
 - 用 `@payloadcms/storage-s3`。`@payloadcms/storage-r2` 只能在 Cloudflare Workers 使用，不要換。
 - 四個 `R2_` 變數都有值才啟用，否則存在本機 `.data/media`。`alwaysInsertFields` 不要移除，否則不同環境會產生不同的 migration。
@@ -58,18 +59,33 @@
 - **bucket 保持不公開，也不要設 `disablePayloadAccessControl`**。下載要先通過 Payload 的權限檢查，再轉到 5 分鐘有效的簽名網址。未登入者只能下載已發布內容用到的檔案（`src/access/media.ts`）。
 - `requestChecksumCalculation: 'WHEN_REQUIRED'` 不要移除，否則 SDK 會把空內容的 checksum 簽進上傳網址。
 
+### 後台登入（Cloudflare Access）
+
+流程：後台網址 → Cloudflare Access 驗證 email → `cloudflare/admin-proxy/worker.js` 轉送到 Netlify → `src/access/cloudflare.ts` 驗證憑證，再查 `users` 的角色與啟用狀態。設定步驟見 `README.md`。
+
+2026-12-21 用真正的 Cloudflare Access 與 Netlify 測試站實測：email 驗證碼登入、自動建立第一位管理員、後台編輯發布、預覽、登出都正常；偽造的憑證與直接開 Netlify 網址都進不去。角色限制與停用帳號只在本機用模擬的憑證測過。
+
+- 登入方式由 `NODE_ENV` 決定：正式建置只接受 Access，沒有密碼登入；開發模式用 email 與密碼。**不要用環境變數讓正式環境開啟密碼登入。**
+- `disableLocalStrategy.enableFields` 不要移除，否則正式與本機的資料表會不同。
+- 每個請求都驗證簽章、簽發者、AUD 與到期時間。直接開 `*.netlify.app` 沒有憑證，進不了後台。
+- 帶有 `Origin` 而且不是 `ADMIN_URL` 的請求一律不算登入，用來防止 CSRF。不要移除。
+- 第一位管理員由 `ADMIN_EMAIL` 本人登入時自動建立，只在沒有任何帳號時有效。
+- 要進後台，email 必須同時在 Access 允許名單和 `users` 內。在 `users` 停用會立即失效。
+- `ADMIN_URL` 也用在 `next.config.ts` 的 `serverActions.allowedOrigins`（建置時寫入），改了要重新部署，否則後台表單會失敗。
+- 正式建置在本機無法登入，要測登入後的功能用 `npm run dev`。
+
 ### 角色與權限
 
 規則集中在 `src/access/`，各 collection 直接引用，不要在別處另寫判斷。
 
-| 操作                     | 管理員                         | 編輯者           | 未登入               |
-| :----------------------- | :----------------------------- | :--------------- | :------------------- |
-| 活動、介紹頁：讀取       | 全部                           | 全部             | 只有已發布           |
-| 活動、介紹頁：新增修改   | 可                             | 可（含發布）     | 不可                 |
-| 媒體：讀取、下載         | 可                             | 可               | 只有已發布內容用到的 |
-| 媒體：上傳、修改         | 可                             | 可               | 不可                 |
-| 活動、介紹頁、媒體：刪除 | 可                             | 不可             | 不可                 |
-| 帳號                     | 全部，但不能停用、降級或刪自己 | 只能改自己的密碼 | 不可                 |
+| 操作                     | 管理員                         | 編輯者       | 未登入               |
+| :----------------------- | :----------------------------- | :----------- | :------------------- |
+| 活動、介紹頁：讀取       | 全部                           | 全部         | 只有已發布           |
+| 活動、介紹頁：新增修改   | 可                             | 可（含發布） | 不可                 |
+| 媒體：讀取、下載         | 可                             | 可           | 只有已發布內容用到的 |
+| 媒體：上傳、修改         | 可                             | 可           | 不可                 |
+| 活動、介紹頁、媒體：刪除 | 可                             | 不可         | 不可                 |
+| 帳號                     | 全部，但不能停用、降級或刪自己 | 只能看自己   | 不可                 |
 
 - 權限函式都要檢查 `active`，不能只看有沒有登入。
 - 資料庫裡第一個帳號一律是啟用的管理員（`Users.ts`），之後預設是編輯者。
@@ -85,10 +101,11 @@
 - 前台讀內容一律用 `src/lib/content.ts` 的 `findBySlug`，或頁面用 `src/lib/page-content.ts` 的 `loadContent`。預覽時每次都重新確認登入，不要只看草稿模式的 cookie。
 - 結束預覽的連結要用 `<a>`；`next/link` 會預先載入而直接關掉預覽。
 - 前台的圖片與附件一律用 `getFilePath`（`/files/檔名`），不要用 `media.url`。`src/lib/files.ts` 把可公開的檔案清單放進快取，下載時不查資料庫；不在清單內的交給 Payload 檢查權限。內容或媒體異動時立即更新，更新失敗時最多一小時後重查。
+- 從瀏覽器直傳的檔案在 R2 的路徑是 `prefix/_objectKey/檔名`，用腳本上傳的沒有 `_objectKey`。自己組路徑時兩個都要加，**測試上傳要從後台畫面操作**，否則測不到這種差異。
 
 ### 快取與 SEO
 
-2026-12-21 用正式建置在本機實測：發布、下架、改網址、改圖片說明後，下一次瀏覽就是新內容；資料庫關閉時，已快取的頁面和公開檔案照常可讀。**尚未在 Netlify 上實測。**
+2026-12-21 用正式建置在本機實測：發布、下架、改網址、改圖片說明後，下一次瀏覽就是新內容；資料庫關閉時，已快取的頁面和公開檔案照常可讀。同日在 Netlify 測試站確認：頁面會由 CDN 快取回應，沒設 `SITE_URL` 時不開放收錄。登入後台後再測：發布、修改、下架都在 1 秒內反映到公開網站。
 
 - 公開頁都是產生一次後快取（ISR）。**不要在公開頁使用 `searchParams`、`cookies()`、`headers()` 或 `connection()`**，否則會變成每次瀏覽都查資料庫；分頁因此用 `/events/page/2`。`loadContent` 只在預覽時讀 `headers()`，沒有影響。
 - `[slug]` 頁的 `generateStaticParams` 回傳空陣列是刻意的，移除後就不會快取。
@@ -111,6 +128,7 @@ src/
 ├── collections/         # Payload collections
 ├── migrations/          # Payload 產生的 migration
 ├── components/
+│   ├── admin/           # 後台登入說明、登出按鈕（不能用 Tailwind）
 │   ├── ui/              # shadcn 元件
 │   ├── layout/          # 前台頁首、頁尾、Container
 │   └── content/         # 前台內文、圖片、附件、預覽提示
