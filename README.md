@@ -2,7 +2,7 @@
 
 公開網站＋內容後台的模板：Next.js（App Router）＋Payload，資料庫用 PostgreSQL，部署到 Netlify。
 
-> 目前是最小骨架：前台首頁、後台和本機資料庫。檔案上傳（R2）已在本機用真實 bucket 測過，尚未在 Netlify 上實測；活動、介紹頁與角色權限已完成；預覽與版本回復也可使用；公開頁面（首頁、活動列表、活動詳情、介紹頁、404）已完成；SEO、快取和正式登入方式尚未完成。
+> 目前是最小骨架：前台首頁、後台和本機資料庫。檔案上傳（R2）已在本機用真實 bucket 測過，尚未在 Netlify 上實測；活動、介紹頁與角色權限已完成；預覽與版本回復也可使用；公開頁面（首頁、活動列表、活動詳情、介紹頁、404）、SEO 和頁面快取已完成；正式登入方式和備份尚未完成。
 
 ## 開始使用
 
@@ -13,11 +13,12 @@
 5. 開另一個終端機，執行 `nvm use`，再建立資料表：`npm run migrate`
 6. 啟動網站：`npm run dev`，前台在 http://localhost:3000 ，後台在 http://localhost:3000/admin
 
-| 環境變數                                                                 | 用途                                                               |
-| :----------------------------------------------------------------------- | :----------------------------------------------------------------- |
-| `NETLIFY_DB_URL`                                                         | PostgreSQL 連線字串。範本已填好本機資料庫；在 Netlify 上會自動提供 |
-| `PAYLOAD_SECRET`                                                         | Payload 簽署登入狀態用的密鑰，用長的隨機字串                       |
-| `R2_ACCOUNT_ID`、`R2_BUCKET`、`R2_ACCESS_KEY_ID`、`R2_SECRET_ACCESS_KEY` | Cloudflare R2。本機可留空，檔案會存在 `.data/media`                |
+| 環境變數                                                                 | 用途                                                                               |
+| :----------------------------------------------------------------------- | :--------------------------------------------------------------------------------- |
+| `NETLIFY_DB_URL`                                                         | PostgreSQL 連線字串。範本已填好本機資料庫；在 Netlify 上會自動提供                 |
+| `PAYLOAD_SECRET`                                                         | Payload 簽署登入狀態用的密鑰，用長的隨機字串                                       |
+| `SITE_URL`                                                               | 正式網址，例如 `https://www.example.com`。只在正式網站設定；沒設時不讓搜尋引擎收錄 |
+| `R2_ACCOUNT_ID`、`R2_BUCKET`、`R2_ACCESS_KEY_ID`、`R2_SECRET_ACCESS_KEY` | Cloudflare R2。本機可留空，檔案會存在 `.data/media`                                |
 
 第一次開本機後台會要求建立管理員帳號。部署後的網站會擋掉這個入口，避免被別人搶先建立；正式登入方式完成前，線上後台無法登入。
 
@@ -41,6 +42,7 @@
 
 1. 建立 Netlify 站台，需要點數制（Credit-based）方案
 2. 在站台的環境變數設定 `PAYLOAD_SECRET`，每個網站用不同的值
+   - 網域確定、要讓搜尋引擎收錄時，再設定 `SITE_URL` 並重新部署
 3. 依下一節設定 R2，四個 `R2_` 變數也要加到站台
 4. 部署。第一次會自動建立資料庫，之後每次部署都先套用 migration 再建置
 
@@ -77,16 +79,16 @@ CORS 只接受完整相同的網址，所以每次部署產生的預覽網址無
 
 ## 指令
 
-| 指令                                | 作用                               |
-| :---------------------------------- | :--------------------------------- |
-| `npm run dev`                       | 開發伺服器                         |
-| `npm run db`                        | 啟動本機 PostgreSQL，不需要 Docker |
-| `npm run migrate`                   | 套用資料庫 migration               |
-| `npm run migrate:create -- <名稱>`  | 改了 collection 後產生 migration   |
-| `npm run build`、`npm start`        | 正式建置、啟動                     |
-| `npm run lint`、`npm run typecheck` | 程式碼與型別檢查                   |
-| `npm run generate:types`            | 改了 collection 後更新型別         |
-| `npm run generate:importmap`        | 加了後台自訂元件後更新對照表       |
+| 指令                                | 作用                                                  |
+| :---------------------------------- | :---------------------------------------------------- |
+| `npm run dev`                       | 開發伺服器                                            |
+| `npm run db`                        | 啟動本機 PostgreSQL，不需要 Docker                    |
+| `npm run migrate`                   | 套用資料庫 migration                                  |
+| `npm run migrate:create -- <名稱>`  | 改了 collection 後產生 migration                      |
+| `npm run build`、`npm start`        | 正式建置、啟動；建置會讀資料庫，要先執行 `npm run db` |
+| `npm run lint`、`npm run typecheck` | 程式碼與型別檢查                                      |
+| `npm run generate:types`            | 改了 collection 後更新型別                            |
+| `npm run generate:importmap`        | 加了後台自訂元件後更新對照表                          |
 
 本機資料放在 `.data/`，想清空就停止資料庫、刪掉這個資料夾，再重新啟動並執行 `npm run migrate`。
 

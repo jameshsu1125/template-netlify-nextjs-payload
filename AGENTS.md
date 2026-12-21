@@ -8,7 +8,7 @@
 
 **模板要保持通用**：客戶名稱、內容、網域不要寫死。網站名稱與主題只改 `src/settings/site.ts`。
 
-目前只有最小骨架。R2 上傳已在本機用真實 bucket 測過，**尚未在 Netlify 上和後台畫面實測**。`events`／`pages` 資料模型、角色權限、預覽與附件公開規則已完成；公開頁面（首頁、活動列表與歷史活動、活動詳情、介紹頁、404）已完成。尚未完成：Cloudflare Access 登入、快取、SEO。不要把這些寫成已完成。
+目前只有最小骨架。R2 上傳已在本機用真實 bucket 測過，**尚未在 Netlify 上和後台畫面實測**。`events`／`pages` 資料模型、角色權限、預覽與附件公開規則已完成；公開頁面（首頁、活動列表與歷史活動、活動詳情、介紹頁、404）、SEO 與頁面快取已完成。尚未完成：Cloudflare Access 登入、備份。不要把這些寫成已完成。
 
 ## 2. 環境
 
@@ -80,11 +80,24 @@
 ### 編輯流程
 
 - 主資料表存發布中的版本，另存的草稿只在版本紀錄。公開頁讀主資料表，所以編輯草稿不影響線上內容。
-- 附件是否公開是即時查詢，沒有另存標記。**新增會放檔案的欄位時，要一起改 `src/access/media.ts`**，否則公開頁看不到檔案。
+- 檔案是否公開由「已發布內容有沒有用到」決定（`findPublishedFileIds`），沒有另存標記。**新增會放檔案的欄位時，要一起改 `src/access/media.ts`**，否則公開頁看不到檔案。
 - 同一個檔案只要被任何已發布內容使用就是公開的。
 - 前台讀內容一律用 `src/lib/content.ts` 的 `findBySlug`，或頁面用 `src/lib/page-content.ts` 的 `loadContent`。預覽時每次都重新確認登入，不要只看草稿模式的 cookie。
 - 結束預覽的連結要用 `<a>`；`next/link` 會預先載入而直接關掉預覽。
-- 公開頁的圖片目前每次載入都會查資料庫，做快取時要一起處理，否則會一直喚醒 Netlify 資料庫。
+- 前台的圖片與附件一律用 `getFilePath`（`/files/檔名`），不要用 `media.url`。`src/lib/files.ts` 把可公開的檔案清單放進快取，下載時不查資料庫；不在清單內的交給 Payload 檢查權限。內容或媒體異動時立即更新，更新失敗時最多一小時後重查。
+
+### 快取與 SEO
+
+2026-12-21 用正式建置在本機實測：發布、下架、改網址、改圖片說明後，下一次瀏覽就是新內容；資料庫關閉時，已快取的頁面和公開檔案照常可讀。**尚未在 Netlify 上實測。**
+
+- 公開頁都是產生一次後快取（ISR）。**不要在公開頁使用 `searchParams`、`cookies()`、`headers()` 或 `connection()`**，否則會變成每次瀏覽都查資料庫；分頁因此用 `/events/page/2`。`loadContent` 只在預覽時讀 `headers()`，沒有影響。
+- `[slug]` 頁的 `generateStaticParams` 回傳空陣列是刻意的，移除後就不會快取。
+- 內容變更由 `src/lib/revalidate.ts` 一次更新整站。**新增會顯示在前台的 collection 時，要加上 `hooks: revalidateHooks`。**
+- 首頁與活動列表每小時重新產生，用來把結束的活動移到歷史，所以最多會晚一小時；詳情頁與 sitemap 每天一次。
+- 直接改資料庫或用指令匯入不會更新快取，要重新部署，或在後台存檔任一筆內容。
+- `npm run build` 會讀資料庫，要先執行 `npm run db`，資料表也要是最新的。
+- 每頁用 `src/lib/seo.ts` 的 `buildMetadata` 產生標題、描述、固定網址與分享預覽；描述取自內文開頭。
+- 預設不讓搜尋引擎收錄；要有 `SITE_URL` 而且是 Netlify 正式部署才開放（`next.config.ts`）。值在建置時寫入，改了要重新部署。
 
 ## 3. 結構
 
@@ -102,7 +115,7 @@ src/
 │   ├── layout/          # 前台頁首、頁尾、Container
 │   └── content/         # 前台內文、圖片、附件、預覽提示
 ├── hooks/  lib/
-├── settings/            # site.ts、global.css、主題（見該資料夾 README）
+├── settings/            # site.ts、deploy.ts（正式網址、是否收錄）、global.css、主題（見該資料夾 README）
 ├── storage.ts           # R2 上傳
 ├── payload.config.ts
 └── payload-types.ts     # 自動產生，不要手改
@@ -111,7 +124,6 @@ src/
 - **不要建立 `src/app/layout.tsx`**，也不要在 `(payload)` 載入 `global.css`，否則前台樣式會套進後台。
 - **不要建立 `src/pages/`**，Next.js 會把它當成 Pages Router。
 - 前台列表的查詢集中在 `src/lib/listings.ts`。近期與歷史用現在時間區分：有結束時間看結束時間，沒填的過了開始當天（`SITE.timeZone`）才算歷史。
-- 首頁的 `await connection()` 不要移除，否則內容會固定在建置當下。
 - 404 畫面是 `(frontend)/not-found.tsx`；`(frontend)/[...rest]` 負責接住沒對到的網址，不要刪除，否則會顯示 Next.js 預設的 404。
 - 前台頁面預設是 Server Component，讀資料用 Payload Local API，不要另外寫 fetch 包裝層。
 - Local API 預設略過權限檢查。公開頁讀取有草稿或權限的資料時，要帶 `overrideAccess: false`。

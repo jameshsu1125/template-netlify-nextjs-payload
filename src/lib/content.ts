@@ -8,6 +8,9 @@ export type TContentCollection = 'events' | 'pages';
 export const getContentPath = (collection: TContentCollection, slug: string): string =>
   `${collection === 'events' ? '/events' : ''}/${encodeURIComponent(slug)}`;
 
+/** 前台圖片與附件的網址，見 (frontend)/files */
+export const getFilePath = (filename: string): string => `/files/${encodeURIComponent(filename)}`;
+
 export const getUser = async (headers: Headers): Promise<PayloadRequest['user']> =>
   (await (await getPayload({ config })).auth({ headers })).user;
 

@@ -78,3 +78,23 @@ export const findPages = async () => {
   });
   return docs;
 };
+
+/** 所有已發布的內容，給 sitemap 用 */
+export const findSitemapEntries = async () => {
+  const payload = await getPayload({ config });
+  const query = {
+    select: { slug: true, updatedAt: true },
+    depth: 0,
+    pagination: false,
+    overrideAccess: false,
+    user: null,
+  } as const;
+  const [events, pages] = await Promise.all([
+    payload.find({ collection: 'events', ...query }),
+    payload.find({ collection: 'pages', ...query }),
+  ]);
+  return [
+    ...pages.docs.map((doc) => ({ ...doc, collection: 'pages' as const })),
+    ...events.docs.map((doc) => ({ ...doc, collection: 'events' as const })),
+  ];
+};

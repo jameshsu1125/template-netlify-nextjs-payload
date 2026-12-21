@@ -1,6 +1,7 @@
 import type { CollectionConfig } from 'payload';
 import { adminOnly, staffOnly } from '../access';
 import { publishedFilesOrStaff } from '../access/media';
+import { revalidateHooks } from '../lib/revalidate';
 
 // 單一檔案上限；瀏覽器直傳時會寫進簽名，由 R2 強制執行
 export const MAX_UPLOAD_BYTES = 50 * 1024 * 1024;
@@ -10,6 +11,7 @@ export const Media: CollectionConfig = {
   slug: 'media',
   labels: { singular: '媒體', plural: '媒體' },
   access: { create: staffOnly, read: publishedFilesOrStaff, update: staffOnly, delete: adminOnly },
+  hooks: revalidateHooks,
   fields: [{ name: 'alt', type: 'text', label: '替代文字（圖片說明）' }],
   upload: {
     // 只在沒設定 R2 的本機使用；.data/ 已被 git 忽略

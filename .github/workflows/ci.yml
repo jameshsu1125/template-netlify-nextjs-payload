@@ -22,6 +22,18 @@ jobs:
 
   build:
     runs-on: ubuntu-latest
+    # 首頁、活動列表與 sitemap 會在建置時讀資料庫，和 Netlify 的建置流程一樣
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      NETLIFY_DB_URL: postgres://postgres:postgres@localhost:5432/postgres
+      PAYLOAD_SECRET: ci-only
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -29,4 +41,5 @@ jobs:
           node-version-file: .nvmrc
       - run: npm ci
       - run: npm run typecheck
+      - run: npm run migrate
       - run: npm run build

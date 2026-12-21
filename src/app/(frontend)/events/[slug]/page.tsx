@@ -11,14 +11,32 @@ import { Attachments, Images } from '@/components/content/files';
 import { RichText } from '@/components/content/rich-text';
 import { Container } from '@/components/layout/container';
 import { Button } from '@/components/ui/button';
+import { getContentPath } from '@/lib/content';
 import { formatEventTime } from '@/lib/format';
 import { loadContent } from '@/lib/page-content';
+import { buildMetadata, getDescription } from '@/lib/seo';
 
 type TProps = { params: Promise<{ slug: string }> };
 
-export const generateMetadata = async ({ params }: TProps): Promise<Metadata> => ({
-  title: (await loadContent('events', (await params).slug)).title,
-});
+export const revalidate = 86400;
+// 建置時不產生，第一次有人瀏覽時才產生並快取；少了它，每次瀏覽都會重新查資料庫
+export const generateStaticParams = () => [];
+
+export const generateMetadata = async ({ params }: TProps): Promise<Metadata> => {
+  const event = await loadContent('events', (await params).slug);
+  const { title, slug, startAt, endAt, format, location, content, poster } = event;
+  const time = startAt ? formatEventTime(startAt, endAt) : '';
+  return buildMetadata({
+    title,
+    description: getDescription(
+      content,
+      [time, format !== 'online' && location].filter(Boolean).join('，'),
+    ),
+    path: getContentPath('events', slug),
+    image: poster,
+    type: 'article',
+  });
+};
 
 const EventInfo = ({ icon: Icon, children }: { icon: LucideIcon; children: ReactNode }) => (
   <li className='flex items-start gap-2'>

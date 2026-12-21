@@ -3,12 +3,15 @@ import type { ReactNode } from 'react';
 import { PreviewBar } from '@/components/content/preview-bar';
 import { SiteFooter } from '@/components/layout/site-footer';
 import { SiteHeader } from '@/components/layout/site-header';
+import { IS_INDEXABLE, SITE_URL } from '@/settings/deploy';
 import { SITE, THEME_PROPS } from '@/settings/site';
 import '@/settings/global.css';
 
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
   title: { default: SITE.title, template: `%s | ${SITE.title}` },
   description: SITE.description,
+  robots: IS_INDEXABLE ? undefined : { index: false, follow: false },
   icons: { icon: '/img/favicon.ico', apple: '/img/apple-touch-icon.jpg' },
 };
 

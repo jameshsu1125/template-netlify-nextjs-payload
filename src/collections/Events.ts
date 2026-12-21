@@ -3,6 +3,7 @@ import { adminOnly, publishedOrStaff, staffOnly } from '../access';
 import { previewUrl } from '../fields/preview';
 import { slugField } from '../fields/slug';
 import { urlField } from '../fields/url';
+import { revalidateHooks } from '../lib/revalidate';
 
 export const Events: CollectionConfig = {
   slug: 'events',
@@ -21,6 +22,7 @@ export const Events: CollectionConfig = {
   },
   defaultSort: '-startAt',
   versions: { drafts: true },
+  hooks: revalidateHooks,
   fields: [
     { name: 'title', type: 'text', label: '標題', required: true },
     slugField(),

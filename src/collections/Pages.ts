@@ -2,9 +2,10 @@ import type { CollectionConfig } from 'payload';
 import { adminOnly, publishedOrStaff, staffOnly } from '../access';
 import { previewUrl } from '../fields/preview';
 import { slugField } from '../fields/slug';
+import { revalidateHooks } from '../lib/revalidate';
 
 // 介紹頁的網址在最上層，不能和既有路徑相同；新增最上層路徑時要一起加
-const RESERVED_SLUGS = ['admin', 'api', 'events', 'preview'];
+const RESERVED_SLUGS = ['admin', 'api', 'events', 'files', 'preview'];
 
 export const Pages: CollectionConfig = {
   slug: 'pages',
@@ -22,6 +23,7 @@ export const Pages: CollectionConfig = {
     defaultColumns: ['title', 'slug', '_status', 'updatedAt'],
   },
   versions: { drafts: true },
+  hooks: revalidateHooks,
   fields: [
     { name: 'title', type: 'text', label: '標題', required: true },
     slugField(RESERVED_SLUGS),

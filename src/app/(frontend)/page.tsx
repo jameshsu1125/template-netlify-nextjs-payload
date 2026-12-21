@@ -1,18 +1,21 @@
 import Link from 'next/link';
-import { connection } from 'next/server';
 import { EventList } from '@/components/content/event-list';
 import { Container } from '@/components/layout/container';
 import { Button } from '@/components/ui/button';
 import { Item, ItemContent, ItemTitle } from '@/components/ui/item';
 import { getContentPath } from '@/lib/content';
 import { findPages, findUpcomingEvents } from '@/lib/listings';
+import { buildMetadata } from '@/lib/seo';
 import { SITE } from '@/settings/site';
 
 const HOME_EVENTS = 3;
 
+// 發布時會立即更新；每小時重新產生一次，是為了移除已結束的活動
+export const revalidate = 3600;
+
+export const metadata = buildMetadata({ path: '/' });
+
 const HomePage = async () => {
-  // 每次請求才讀資料；少了它，內容會固定在建置當下
-  await connection();
   const [events, pages] = await Promise.all([findUpcomingEvents(HOME_EVENTS), findPages()]);
 
   return (
