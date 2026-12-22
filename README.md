@@ -93,6 +93,10 @@ CORS 只接受完整相同的網址，所以每次部署產生的預覽網址無
    | `ADMIN_URL`             | 後台網址，結尾不加 `/`                                     |
    | `ADMIN_EMAIL`           | 第一位管理員的 email，登入時會自動建立帳號，之後不再有作用 |
 
+   前兩個值的位置（英文介面，2026-12-22 確認）：
+   - `CF_ACCESS_TEAM_DOMAIN`：Zero Trust → Settings →「Team domain」區塊的「Full domain」，前面加上 `https://`。旁邊的「Edit」不要按，改了要重新設定登入
+   - `CF_ACCESS_AUD`：Zero Trust → Access controls → Applications → 點後台應用程式 → 上方「Additional settings」分頁 → 往下捲到「Application Audience (AUD) Tag」按「Copy」。同一區塊的「Revoke existing tokens」會讓所有人登出，不要按
+
 6. **R2 的 CORS** 加上後台網址，否則無法上傳檔案
 
 新增人員時，Access 的允許名單和後台的「帳號」都要加。停用人員時，先在後台取消「啟用」（立即失效），再從 Access 名單移除。
