@@ -8,7 +8,16 @@
 
 **模板要保持通用**：客戶名稱、內容、網域不要寫死。網站名稱與主題只改 `src/settings/site.ts`。
 
-目前只有最小骨架。`events`／`pages` 資料模型、角色權限、預覽與附件公開規則已完成；公開頁面（首頁、活動列表與歷史活動、活動詳情、介紹頁、404）、SEO 與頁面快取已完成。後台登入（Cloudflare Access）與 R2 上傳已完成，並在 Netlify 測試站實測過；**自訂網域尚未測過**，測試時用 `workers.dev` 網址。尚未完成：備份。不要把這些寫成已完成。
+目前只有最小骨架。`events`／`pages` 資料模型、角色權限、預覽與附件公開規則已完成；公開頁面（首頁、活動列表與歷史活動、活動詳情、介紹頁、404）、SEO 與頁面快取已完成。後台登入（Cloudflare Access）與 R2 上傳已完成，並在 Netlify 測試站實測過；**自訂網域尚未測過**，測試時用 `workers.dev` 網址；測試站一直用 CLI 部署，**連結 GitHub 後 push 自動部署尚未測過**。尚未完成：備份。不要把這些寫成已完成。
+
+### 文件
+
+| 文件                                                             | 何時讀                                                                                          |
+| :--------------------------------------------------------------- | :---------------------------------------------------------------------------------------------- |
+| [SETUP.md](SETUP.md)                                             | 使用者要從模板開新網站、填環境變數、部署、設定 R2、後台登入或自訂網域時，先讀，再照步驟逐步帶領 |
+| [README.md](README.md)                                           | 給人看的總覽：本機啟動、角色、編輯流程、指令                                                    |
+| [src/settings/README.md](src/settings/README.md)                 | 改網站設定或主題時                                                                              |
+| [.claude/skills/shadcn/SKILL.md](.claude/skills/shadcn/SKILL.md) | 做 UI 前（見第 5 節）                                                                           |
 
 ## 2. 環境
 
@@ -50,7 +59,7 @@
 
 ### 檔案上傳（R2）
 
-設定在 `src/storage.ts`，collection 在 `src/collections/Media.ts`；建立 bucket 的步驟見 `README.md`。
+設定在 `src/storage.ts`，collection 在 `src/collections/Media.ts`；建立 bucket 的步驟見 [SETUP.md](SETUP.md) 第 4、9 步。
 
 2026-12-21 在 Netlify 測試站從後台畫面實測 6MB PDF：直傳、公開下載、下架後拒絕下載、刪除都正常。
 
@@ -62,7 +71,7 @@
 
 ### 後台登入（Cloudflare Access）
 
-流程：後台網址 → Cloudflare Access 驗證 email → `cloudflare/admin-proxy/worker.js` 轉送到 Netlify → `src/access/cloudflare.ts` 驗證憑證，再查 `users` 的角色與啟用狀態。設定步驟見 `README.md`。
+流程：後台網址 → Cloudflare Access 驗證 email → `cloudflare/admin-proxy/worker.js` 轉送到 Netlify → `src/access/cloudflare.ts` 驗證憑證，再查 `users` 的角色與啟用狀態。設定步驟見 [SETUP.md](SETUP.md) 第 6～8 步。
 
 2026-12-21 用真正的 Cloudflare Access 與 Netlify 測試站實測：email 驗證碼登入、自動建立第一位管理員、後台編輯發布、預覽、登出都正常；偽造的憑證與直接開 Netlify 網址都進不去。角色限制與停用帳號只在本機用模擬的憑證測過。
 
@@ -174,7 +183,7 @@ commit、push、部署、建立雲端資源、修改登入與權限邏輯。
 
 ## 7. 完成前
 
-`npm run lint`、`npm run typecheck`、`npm run build` 全部通過；改到畫面就實際開瀏覽器確認；同步更新本檔與 `README.md`。
+`npm run lint`、`npm run typecheck`、`npm run build` 全部通過；改到畫面就實際開瀏覽器確認；同步更新本檔、`README.md` 與 `SETUP.md`（設定步驟或環境變數有變時）。
 
 <!-- BEGIN:nextjs-agent-rules -->
 
