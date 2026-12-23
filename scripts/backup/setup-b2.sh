@@ -55,8 +55,8 @@ echo "Object Lock 預設保留：$lock"
 # 只清理資料庫備份；media/ 是仍在使用的檔案，不能過期
 if [[ "$(jq '.lifecycleRules | length' <<<"$info")" == 0 ]]; then
   call_b2 b2_update_bucket "$(jq -n --arg a "$account" --arg b "$bucket_id" '{accountId: $a, bucketId: $b,
-    lifecycleRules: [{fileNamePrefix: "database/", daysFromUploadingToHiding: 30, daysFromHidingToDeleting: 1}]}')" >/dev/null
-  echo '已設定：資料庫備份保留約 30 天'
+    lifecycleRules: [{fileNamePrefix: "database/", daysFromUploadingToHiding: 90, daysFromHidingToDeleting: 1}]}')" >/dev/null
+  echo '已設定：資料庫備份保留約 90 天'
 else
   echo '警告：bucket 已有 Lifecycle 規則，沒有更動。請確認規則不會套用到 media/'
 fi

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 把資料庫與 R2 檔案備份到 Backblaze B2，由 .github/workflows/backup.yml 每日執行
+# 把資料庫與 R2 檔案備份到 Backblaze B2，由 .github/workflows/backup.yml 每兩週執行
 # 需要 pg_dump、pg_restore（版本不能比伺服器舊）與 rclone
 set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"

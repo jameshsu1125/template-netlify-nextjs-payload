@@ -26,7 +26,7 @@
 | 9    | R2 CORS 加上後台網址       | 使用者           | 後台能上傳             |
 | 10   | 驗收                       | 使用者，AI 核對  | 發布、上傳、登出都正常 |
 | 11   | 自訂網域與開放收錄（選用） | 使用者           | 正式網址               |
-| 12   | 每日備份與還原演練         | 使用者，AI 協助  | Backblaze B2 裡的備份  |
+| 12   | 定期備份與還原演練         | 使用者，AI 協助  | Backblaze B2 裡的備份  |
 
 ## 1. 從模板建立新 repo
 
@@ -181,11 +181,13 @@ CORS 只接受完全相同的網址，所以 Netlify 的預覽部署網址無法
 - **開放搜尋引擎收錄：** 在 Netlify 設定 `SITE_URL`（例如 `https://www.<網域>`），重新部署。沒設時不開放收錄。
 - **完成條件：** 新網址的前台與後台都能使用，正式網址的 `robots.txt` 允許收錄。
 
-## 12. 每日備份與還原演練
+## 12. 定期備份與還原演練
 
-GitHub Actions 每天台灣時間凌晨 3:17 匯出資料庫，並把 R2 的檔案複製到 Backblaze B2。Netlify 內建的備份在免費方案只留 1 天，也不含 R2 檔案，不能取代這一步。
+GitHub Actions 每月 2 日與 16 日（台灣時間凌晨 3:17）匯出資料庫，並把 R2 的檔案複製到 Backblaze B2。Netlify 內建的備份在免費方案只留 1 天，也不含 R2 檔案，不能取代這一步。
 
-2026-12-23 實測過手動備份與還原演練，活動和附件都能完整還原。**還沒測過：** 直接還原到 Netlify 的資料庫、每日排程自動執行。
+出事時最多會失去約兩週的內容，大量修改或刪除前請先手動執行一次。想改頻率就改 `.github/workflows/backup.yml` 的 `cron`，資料庫備份的保留天數要明顯長於兩次備份的間隔。
+
+2026-12-23 實測過手動備份與還原演練，活動和附件都能完整還原。**還沒測過：** 直接還原到 Netlify 的資料庫、排程自動執行。
 
 ### 建立 B2
 
@@ -197,7 +199,7 @@ GitHub Actions 每天台灣時間凌晨 3:17 匯出資料庫，並把 R2 的檔�
    scripts/backup/setup-b2.sh
    ```
 
-   它會檢查 bucket 設定、讓 `database/` 的備份約 30 天後自動清掉、建立只限這個 bucket 且不能永久刪除檔案的金鑰，並把四個 `B2_` 值直接存進 GitHub Secrets。主金鑰不會存檔。
+   它會檢查 bucket 設定、讓 `database/` 的備份約 90 天後自動清掉、建立只限這個 bucket 且不能永久刪除檔案的金鑰，並把四個 `B2_` 值直接存進 GitHub Secrets。主金鑰不會存檔。
 
 ### 設定 GitHub
 
@@ -218,10 +220,10 @@ GitHub Actions 每天台灣時間凌晨 3:17 匯出資料庫，並把 R2 的檔�
    | `BACKUP_R2_ACCESS_KEY_ID`、`BACKUP_R2_SECRET_ACCESS_KEY` | 上面新建的唯讀金鑰         |
    | `BACKUP_PING_URL`（選用，建議設定）                      | 監控服務的通知網址，見下方 |
 
-4. 同一頁的 **Variables** 新增 `BACKUP_ENABLED`，值是 `true`。沒設時每日備份會直接略過。
+4. 同一頁的 **Variables** 新增 `BACKUP_ENABLED`，值是 `true`。沒設時定期備份會直接略過。
 5. 到 Actions → Backup → Run workflow 手動執行一次。
 
-**太久沒備份的提醒：** 公開 repo 60 天沒有活動，GitHub 會自動停用排程，而且備份不會再執行。請用支援 heartbeat／cron 監控的服務建立一個每日檢查，把它的網址填進 `BACKUP_PING_URL`；備份成功才會通知它，太久沒收到就會提醒你。UptimeRobot 的免費方案不含這個功能。
+**太久沒備份的提醒：** 公開 repo 60 天沒有活動，GitHub 會自動停用排程，而且備份不會再執行。請用支援 heartbeat／cron 監控的服務建立一個檢查（間隔 17 天，寬限 2 天），把它的網址填進 `BACKUP_PING_URL`；備份成功才會通知它，太久沒收到就會提醒你。UptimeRobot 的免費方案不含這個功能。
 
 - **完成條件：** Backup 執行成功，B2 的 `database/` 有一個 `.dump` 檔，`media/` 的檔案和 R2 相同。
 

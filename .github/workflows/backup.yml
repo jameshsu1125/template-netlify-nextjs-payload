@@ -3,8 +3,8 @@ name: Backup
 # 設定步驟見 SETUP.md。沒把 repo variable BACKUP_ENABLED 設成 true 時會直接略過
 on:
   schedule:
-    # UTC 時間，等於台灣凌晨 3:17；避開整點，GitHub 在整點較容易延遲
-    - cron: '17 19 * * *'
+    # UTC 時間，等於台灣每月 2 日與 16 日凌晨 3:17；避開整點，GitHub 在整點較容易延遲
+    - cron: '17 19 1,15 * *'
   workflow_dispatch:
 
 permissions:
