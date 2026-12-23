@@ -25,9 +25,11 @@ jobs:
         image: postgres:18
         env:
           POSTGRES_PASSWORD: postgres
+          # GitHub 會把容器日誌印進執行紀錄，關掉以免還原失敗時帶出資料內容
+          POSTGRES_INITDB_ARGS: -c log_min_messages=panic
         ports: ['5432:5432']
         options: >-
-          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+          --health-cmd 'pg_isready -U postgres' --health-interval 5s --health-timeout 5s --health-retries 10
     env:
       RESTORE_DATABASE_URL: postgres://postgres:postgres@localhost:5432/postgres
       RESTORE_R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
