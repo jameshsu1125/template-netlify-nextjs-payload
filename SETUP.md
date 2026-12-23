@@ -191,7 +191,7 @@ GitHub Actions 每月 2 日與 16 日（台灣時間凌晨 3:17）匯出資料�
 
 想改頻率就改 `.github/workflows/backup.yml` 的 `cron`，資料庫備份的保留天數要明顯長於兩次備份的間隔。
 
-2026-12-23 實測過手動備份與還原演練，活動和附件都能完整還原。**還沒測過：** 直接還原到 Netlify 的資料庫、排程自動執行。
+2026-12-23 實測過手動備份與還原演練，活動和附件都能完整還原。同日也用 Restore 還原到 Netlify 的隔離資料庫分支，資料正確，也能繼續新增內容。**還沒測過：** 還原到 Netlify 的正式資料庫並切換網站、排程自動執行。
 
 ### 建立 B2
 
@@ -246,7 +246,9 @@ GitHub Actions 每月 2 日與 16 日（台灣時間凌晨 3:17）匯出資料�
 
 ### 還原
 
-還原只會寫進 `RESTORE_` 開頭的 secrets 指定的地方。**還沒確認：** Netlify 是否提供能從外部寫入的連線字串。目前實測拿到的是唯讀的，不能用來還原。拿不到時，先還原到 Netlify 以外的 PostgreSQL。
+還原只會寫進 `RESTORE_` 開頭的 secrets 指定的地方。Netlify 的正式資料庫預設只給唯讀的連線字串，不能用來還原。要寫入時，由使用者在**目標站台**的 Data & storage → Database → Access control 勾選「Allow personal access tokens full access to the production database」並儲存，再重新取得連線字串，確認帳號不是 `netlifydb_readonly`。還原後立刻取消勾選。這個選項的效果來自 Netlify 的說明，**還沒實際打開測過**。
+
+想先試跑又不影響網站，可以建立隔離的資料庫分支（API `createSiteDatabaseBranch`），它的連線字串可以寫入。新分支是正式資料的副本，要先清空才能還原；清空前務必確認連到的不是正式資料庫。
 
 **目標 bucket 有檔案，或資料庫任何一張表有內容，就會停止**，所以要用新的資料庫與空的 bucket。
 
