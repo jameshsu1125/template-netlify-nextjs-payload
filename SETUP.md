@@ -255,7 +255,7 @@ GitHub Actions 每月 2 日與 16 日（台灣時間凌晨 3:17）匯出資料�
 
 ## 日常維護
 
-- **新增後台人員：** Access 的允許名單和後台的「帳號」都要加。
+- **新增後台人員：** Access 的允許名單和後台的「帳號」都要加。允許名單在 Cloudflare 的 Zero Trust → Access controls → Applications → 後台應用程式 → Policies → 點原則名稱 → Edit，在 Emails 加上 email 後按 **Save policy**。
 - **停用後台人員：** 先在後台取消「啟用」（立即失效），再從 Access 允許名單移除。
 - **輪替資料庫憑證後**，要更新 GitHub 的 `BACKUP_DATABASE_URL`，否則備份會失敗。
 - 請後台人員為信箱開啟兩步驟驗證，email 驗證碼的安全性取決於信箱本身。

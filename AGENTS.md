@@ -73,7 +73,7 @@
 
 流程：後台網址 → Cloudflare Access 驗證 email → `cloudflare/admin-proxy/worker.js` 轉送到 Netlify → `src/access/cloudflare.ts` 驗證憑證，再查 `users` 的角色與啟用狀態。設定步驟見 [SETUP.md](SETUP.md) 第 6～8 步。
 
-2026-12-21 用真正的 Cloudflare Access 與 Netlify 測試站實測：email 驗證碼登入、自動建立第一位管理員、後台編輯發布、預覽、登出都正常；偽造的憑證與直接開 Netlify 網址都進不去。角色限制與停用帳號只在本機用模擬的憑證測過。
+2026-12-21 用真正的 Cloudflare Access 與 Netlify 測試站實測：email 驗證碼登入、自動建立第一位管理員、後台編輯發布、預覽、登出都正常；偽造的憑證與直接開 Netlify 網址都進不去。2026-12-23 再用第二個 email 在線上實測：沒有帳號的人進不了後台；編輯者可新增、發布、修改、下架，不能刪除、不能改自己的角色，只讀得到自己的帳號；停用後立即失效。
 
 - 登入方式由 `NODE_ENV` 決定：正式建置只接受 Access，沒有密碼登入；開發模式用 email 與密碼。**不要用環境變數讓正式環境開啟密碼登入。**
 - `disableLocalStrategy.enableFields` 不要移除，否則正式與本機的資料表會不同。
