@@ -96,6 +96,7 @@
 | 媒體：上傳、修改         | 可                             | 可           | 不可                 |
 | 活動、介紹頁、媒體：刪除 | 可                             | 不可         | 不可                 |
 | 帳號                     | 全部，但不能停用、降級或刪自己 | 只能看自己   | 不可                 |
+| 網站設定（備份開關）     | 可                             | 不可         | 不可                 |
 
 - 權限函式都要檢查 `active`，不能只看有沒有登入。
 - 資料庫裡第一個帳號一律是啟用的管理員（`Users.ts`），之後預設是編輯者。
@@ -132,6 +133,8 @@
 
 - Netlify 線上是 PostgreSQL 18，本機與 CI 是 17。`pg_dump` 不能比伺服器舊，版本寫在 `install-tools.sh`；Netlify 升級時要一起升。
 - 備份用唯讀帳號，它讀不到序號（sequence）的目前值，所以匯出時略過 `*_seq`，還原後由 `reset-sequences.sql` 依最大的 id 重設。兩邊要一起改。
+- 後台「網站設定」的開關存在 `site_settings.backup_enabled`，`backup.sh` 只在排程執行時查它。沒存過、讀不到都照常備份，不要改成預設略過，否則設定出錯時會一直沒有備份。
+- 不要用 migration 或程式自動建立 `site_settings` 的資料列：還原只接受空的資料表，有預設列的新網站會無法還原。
 - 先匯出資料庫再複製檔案，順序不要對調，否則備份裡的內容可能缺檔。
 - 複製檔案用 `rclone copy`，**不要改成 `sync`**，否則網站上誤刪的檔案也會從備份消失。
 - repo 是公開的：執行紀錄不能出現檔名、連線字串或資料內容，也不要把備份存成 artifact。演練用的 PostgreSQL 容器日誌會印進紀錄，所以設了 `log_min_messages=panic`，不要移除。rclone 一律透過 `run_rclone` 執行，它只印錯誤代碼。
@@ -147,6 +150,7 @@ src/
 ├── access/              # 權限函式
 ├── fields/              # 共用欄位（slug、url、preview）
 ├── collections/         # Payload collections
+├── globals/             # 後台「網站設定」，目前只有定期備份開關
 ├── migrations/          # Payload 產生的 migration
 ├── components/
 │   ├── admin/           # 後台登入說明、登出按鈕（不能用 Tailwind）
@@ -171,7 +175,7 @@ src/
 ## 4. 寫法
 
 - 命名：變數與函式 camelCase、元件 PascalCase、常數 SCREAMING_SNAKE_CASE、interface 以 `I` 開頭、type 以 `T` 開頭、enum 以 `Type` 結尾。Payload 的 collection 設定用 PascalCase（`Users`）。
-- 匯入用 `@/`（＝`src/`）；同資料夾用 `./`。例外：`payload.config.ts`、`storage.ts`、`access/`、`fields/` 與 `collections/` 用相對路徑。
+- 匯入用 `@/`（＝`src/`）；同資料夾用 `./`。例外：`payload.config.ts`、`storage.ts`、`access/`、`fields/`、`globals/` 與 `collections/` 用相對路徑。
 - `console.log` 和 `setTimeout` 會被 ESLint 擋下（`eslint.config.js`），只允許 `console.warn`、`console.error`。
 - 格式交給 Prettier：`npx prettier --write <檔案>`。
 

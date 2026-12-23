@@ -9,6 +9,7 @@ import { Events } from './collections/Events';
 import { MAX_UPLOAD_BYTES, Media } from './collections/Media';
 import { Pages } from './collections/Pages';
 import { Users } from './collections/Users';
+import { SiteSettings } from './globals/SiteSettings';
 import { r2Storage } from './storage';
 
 const dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -23,6 +24,7 @@ export default buildConfig({
     },
   },
   collections: [Events, Pages, Media, Users],
+  globals: [SiteSettings],
   db: postgresAdapter({
     // Netlify 會自動提供 NETLIFY_DB_URL；本機設在 .env.local
     pool: { connectionString: process.env.NETLIFY_DB_URL },

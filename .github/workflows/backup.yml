@@ -23,6 +23,8 @@ jobs:
       - run: scripts/backup/install-tools.sh
       - run: scripts/backup/backup.sh
         env:
+          # 只有排程會看後台的開關
+          BACKUP_SCHEDULED: ${{ github.event_name == 'schedule' }}
           BACKUP_DATABASE_URL: ${{ secrets.BACKUP_DATABASE_URL }}
           R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
           R2_BUCKET: ${{ secrets.R2_BUCKET }}

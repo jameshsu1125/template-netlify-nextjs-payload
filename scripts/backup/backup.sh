@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # 把資料庫與 R2 檔案備份到 Backblaze B2，由 .github/workflows/backup.yml 每兩週執行
-# 需要 pg_dump、pg_restore（版本不能比伺服器舊）與 rclone
+# 需要 psql、pg_dump、pg_restore（版本不能比伺服器舊）與 rclone
 set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 
@@ -11,6 +11,17 @@ mask_database_url "$BACKUP_DATABASE_URL"
 
 WORK_DIR="$(mktemp -d)"
 trap 'rm -rf "$WORK_DIR"' EXIT
+
+# 後台「網站設定」的開關只影響排程，手動執行一律備份。
+# 讀不到時照常備份，避免因為設定出錯而一直沒有備份；沒存過設定時沒有資料列，也視為開啟
+if [[ "${BACKUP_SCHEDULED:-}" == 'true' ]]; then
+  enabled="$(run_db_tool psql --no-psqlrc --quiet --tuples-only --no-align --dbname="$BACKUP_DATABASE_URL" \
+    --command='SELECT backup_enabled FROM site_settings LIMIT 1')" || log '警告：讀不到後台的備份開關，照常備份'
+  if [[ "${enabled:-}" == 'f' ]]; then
+    log '後台已關閉定期備份，這次略過'
+    exit 0
+  fi
+fi
 
 s3_remote R2 Cloudflare "${R2_ENDPOINT:-https://${R2_ACCOUNT_ID:-}.r2.cloudflarestorage.com}" auto \
   "$BACKUP_R2_ACCESS_KEY_ID" "$BACKUP_R2_SECRET_ACCESS_KEY"
