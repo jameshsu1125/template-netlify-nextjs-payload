@@ -8,7 +8,7 @@
 
 **模板要保持通用**：客戶名稱、內容、網域不要寫死。網站名稱與主題只改 `src/settings/site.ts`。
 
-目前只有最小骨架。`events`／`pages` 資料模型、角色權限、預覽與附件公開規則已完成；公開頁面（首頁、活動列表與歷史活動、活動詳情、介紹頁、404）、SEO 與頁面快取已完成。後台登入（Cloudflare Access）與 R2 上傳已完成，並在 Netlify 測試站實測過；**自訂網域尚未測過**，測試時用 `workers.dev` 網址；測試站一直用 CLI 部署，**連結 GitHub 後 push 自動部署尚未測過**。備份與還原的流程已寫好，只在本機用模擬的儲存空間跑通，**尚未接過真正的 Backblaze B2 與 GitHub Actions**。不要把這些寫成已完成。
+目前只有最小骨架。`events`／`pages` 資料模型、角色權限、預覽與附件公開規則已完成；公開頁面（首頁、活動列表與歷史活動、活動詳情、介紹頁、404）、SEO 與頁面快取已完成。後台登入（Cloudflare Access）與 R2 上傳已完成，並在 Netlify 測試站實測過；**自訂網域尚未測過**，測試時用 `workers.dev` 網址；測試站一直用 CLI 部署，**連結 GitHub 後 push 自動部署尚未測過**。每日備份已在 GitHub Actions 實測，能把資料庫匯出到真正的 Backblaze B2；**還原只在本機用模擬的儲存空間跑通**，含附件的線上備份與還原都還沒測過。不要把這些寫成已完成。
 
 ### 文件
 
@@ -128,14 +128,14 @@
 
 ### 備份與還原
 
-腳本在 `scripts/backup/`，由 `.github/workflows/backup.yml`（每日）與 `restore.yml`（手動）執行；設定步驟見 [SETUP.md](SETUP.md) 第 12 步。
+腳本在 `scripts/backup/`，由 `.github/workflows/backup.yml`（每日）與 `restore.yml`（手動還原）、`restore-drill.yml`（手動演練，在 runner 上還原並檢查網站）執行；設定步驟見 [SETUP.md](SETUP.md) 第 12 步。
 
 - Netlify 線上是 PostgreSQL 18，本機與 CI 是 17。`pg_dump` 不能比伺服器舊，版本寫在 `install-tools.sh`；Netlify 升級時要一起升。
 - 備份用唯讀帳號，它讀不到序號（sequence）的目前值，所以匯出時略過 `*_seq`，還原後由 `reset-sequences.sql` 依最大的 id 重設。兩邊要一起改。
 - 先匯出資料庫再複製檔案，順序不要對調，否則備份裡的內容可能缺檔。
 - 複製檔案用 `rclone copy`，**不要改成 `sync`**，否則網站上誤刪的檔案也會從備份消失。
 - repo 是公開的：執行紀錄不能出現檔名、連線字串或資料內容，也不要把備份存成 artifact。rclone 一律透過 `run_rclone` 執行，它只印錯誤代碼。
-- 還原只接受空的目標，不要加上強制覆蓋的選項。
+- 還原只接受空的目標，不要加上強制覆蓋的選項。演練結束會清空 `RESTORE_R2_BUCKET`，只在還原成功後執行，因為那代表 bucket 原本是空的；不要拿掉這個條件。
 
 ## 3. 結構
 

@@ -1,0 +1,71 @@
+name: Restore drill
+
+# 還原演練：在 runner 上的空資料庫與空的 R2 bucket 還原最新備份，啟動網站後以未登入狀態下載檔案比對
+# 不會動到正式資料；設定步驟見 SETUP.md
+on:
+  workflow_dispatch:
+    inputs:
+      compare_url:
+        description: 線上網站網址，填了會逐一比對檔案內容；網址會出現在公開的執行紀錄
+        required: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: restore-drill
+
+jobs:
+  drill:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    services:
+      postgres:
+        # 和 Netlify 線上的主版本一致
+        image: postgres:18
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      RESTORE_DATABASE_URL: postgres://postgres:postgres@localhost:5432/postgres
+      RESTORE_R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+      RESTORE_R2_BUCKET: ${{ secrets.RESTORE_R2_BUCKET }}
+      RESTORE_R2_ACCESS_KEY_ID: ${{ secrets.RESTORE_R2_ACCESS_KEY_ID }}
+      RESTORE_R2_SECRET_ACCESS_KEY: ${{ secrets.RESTORE_R2_SECRET_ACCESS_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - run: npm ci
+      - run: scripts/backup/install-tools.sh
+      - name: 還原最新備份
+        id: restore
+        run: scripts/backup/restore.sh
+        env:
+          B2_ENDPOINT: ${{ secrets.B2_ENDPOINT }}
+          B2_BUCKET: ${{ secrets.B2_BUCKET }}
+          B2_KEY_ID: ${{ secrets.B2_KEY_ID }}
+          B2_APPLICATION_KEY: ${{ secrets.B2_APPLICATION_KEY }}
+      - name: 建置、啟動網站並檢查
+        run: |
+          export PAYLOAD_SECRET="$(openssl rand -hex 32)"
+          npm run migrate
+          npm run build
+          npm start >"$RUNNER_TEMP/site.log" 2>&1 &
+          node scripts/backup/verify-restore.js
+        env:
+          COMPARE_URL: ${{ inputs.compare_url }}
+          NETLIFY_DB_URL: postgres://postgres:postgres@localhost:5432/postgres
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_BUCKET: ${{ secrets.RESTORE_R2_BUCKET }}
+          R2_ACCESS_KEY_ID: ${{ secrets.RESTORE_R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.RESTORE_R2_SECRET_ACCESS_KEY }}
+      # 還原成功代表 bucket 原本是空的，裡面全是這次演練的檔案，清掉後才能再演練
+      - name: 清空演練用的 bucket
+        if: ${{ !cancelled() && steps.restore.outcome == 'success' }}
+        run: scripts/backup/empty-drill-bucket.sh
+        env:
+          LIVE_R2_BUCKET: ${{ secrets.R2_BUCKET }}

@@ -185,29 +185,19 @@ CORS 只接受完全相同的網址，所以 Netlify 的預覽部署網址無法
 
 GitHub Actions 每天台灣時間凌晨 3:17 匯出資料庫，並把 R2 的檔案複製到 Backblaze B2。Netlify 內建的備份在免費方案只留 1 天，也不含 R2 檔案，不能取代這一步。
 
-**目前只在本機用模擬的儲存空間跑通，還沒接過真正的 B2 與 GitHub Actions。**
+2026-12-23 實測過手動執行備份，資料庫能存進真正的 B2。**還沒測過：** 含附件的備份、線上還原、每日排程自動執行。
 
 ### 建立 B2
 
-1. 註冊 Backblaze，建立 bucket：**Private**，並啟用 **Object Lock**，預設保留 30 天。保留期內，任何人都不能刪除或改掉備份（只能在建立 bucket 時啟用）。
-2. bucket 的 Lifecycle 加一條自訂規則，只套用到 `database/`，讓超過 30 天的資料庫備份自動清掉。不要套用到 `media/`，否則會刪掉仍在使用的檔案。
-3. 建立備份專用的金鑰。不要用網頁後台的「Read and Write」，沒有確認它是否含有永久刪除的權限；改用 B2 的指令工具，明確列出權限。使用者在自己的終端機執行（`b2 account authorize` 會要求輸入主金鑰）：
+1. 註冊 Backblaze，建立 bucket：**Private**，並啟用 **Object Lock**。建好後在 Buckets 頁面點該 bucket 的 Object Lock，填預設保留天數（先用 7 天）。只啟用、沒填天數就沒有保護。
+   - 網頁後台沒有模式可選，Backblaze 的文章說固定是 Compliance：保留期內**任何人都不能刪除檔案，也不能縮短**，包括帳號擁有者，所以不要一開始就設太長。
+2. 使用者在 B2 後台的 Application Keys 產生 Master Application Key，再用自己的終端機執行下面的腳本，依提示輸入。需要先用 `gh auth login` 登入 GitHub：
 
    ```bash
-   brew install b2-tools
+   scripts/backup/setup-b2.sh
    ```
 
-   ```bash
-   b2 account authorize
-   ```
-
-   ```bash
-   b2 key create --bucket <bucket 名稱> site-backup listBuckets,listFiles,readFiles,writeFiles
-   ```
-
-   輸出是金鑰 ID 和金鑰，只顯示一次。做完執行 `b2 account clear`，清掉本機的登入。
-
-   沒有 `deleteFiles`，這把金鑰就不能永久刪除檔案；Object Lock 到期後的舊附件也因此受到保護。
+   它會檢查 bucket 設定、讓 `database/` 的備份約 30 天後自動清掉、建立只限這個 bucket 且不能永久刪除檔案的金鑰，並把四個 `B2_` 值直接存進 GitHub Secrets。主金鑰不會存檔。
 
 ### 設定 GitHub
 
@@ -222,13 +212,11 @@ GitHub Actions 每天台灣時間凌晨 3:17 匯出資料庫，並把 R2 的檔�
 
 3. 在 GitHub repo 的 Settings → Secrets and variables → Actions，由使用者自己填其餘的 **Secrets**：
 
-   | Secret                                                   | 值                                                           |
-   | :------------------------------------------------------- | :----------------------------------------------------------- |
-   | `R2_ACCOUNT_ID`、`R2_BUCKET`                             | 和第 4 步相同                                                |
-   | `BACKUP_R2_ACCESS_KEY_ID`、`BACKUP_R2_SECRET_ACCESS_KEY` | 上面新建的唯讀金鑰                                           |
-   | `B2_ENDPOINT`                                            | B2 bucket 的 Endpoint，例如 `s3.us-west-004.backblazeb2.com` |
-   | `B2_BUCKET`、`B2_KEY_ID`、`B2_APPLICATION_KEY`           | B2 的 bucket 名稱與金鑰                                      |
-   | `BACKUP_PING_URL`（選用，建議設定）                      | 監控服務的通知網址，見下方                                   |
+   | Secret                                                   | 值                         |
+   | :------------------------------------------------------- | :------------------------- |
+   | `R2_ACCOUNT_ID`、`R2_BUCKET`                             | 和第 4 步相同              |
+   | `BACKUP_R2_ACCESS_KEY_ID`、`BACKUP_R2_SECRET_ACCESS_KEY` | 上面新建的唯讀金鑰         |
+   | `BACKUP_PING_URL`（選用，建議設定）                      | 監控服務的通知網址，見下方 |
 
 4. 同一頁的 **Variables** 新增 `BACKUP_ENABLED`，值是 `true`。沒設時每日備份會直接略過。
 5. 到 Actions → Backup → Run workflow 手動執行一次。
@@ -236,6 +224,19 @@ GitHub Actions 每天台灣時間凌晨 3:17 匯出資料庫，並把 R2 的檔�
 **太久沒備份的提醒：** 公開 repo 60 天沒有活動，GitHub 會自動停用排程，而且備份不會再執行。請用支援 heartbeat／cron 監控的服務建立一個每日檢查，把它的網址填進 `BACKUP_PING_URL`；備份成功才會通知它，太久沒收到就會提醒你。UptimeRobot 的免費方案不含這個功能。
 
 - **完成條件：** Backup 執行成功，B2 的 `database/` 有一個 `.dump` 檔，`media/` 的檔案和 R2 相同。
+
+### 還原演練
+
+在 GitHub Actions 的臨時環境還原最新備份、啟動網站，再以未登入狀態下載已發布活動的圖片與附件比對。不會動到正式資料，建議設定完備份就做一次，之後定期再做。
+
+1. 使用者在 Cloudflare 建立一個**演練專用的空 R2 bucket**，不開公開存取；再建立一組 R2 API Token：權限 Object Read & Write，**範圍只選這個演練用的 bucket**。
+2. 填 GitHub Secrets：`RESTORE_R2_BUCKET`、`RESTORE_R2_ACCESS_KEY_ID`、`RESTORE_R2_SECRET_ACCESS_KEY`。
+3. 確認線上至少有一則含檔案的已發布活動，而且發布後跑過一次備份。
+4. Actions → Restore drill → Run workflow。`compare_url` 填線上網站網址，會逐一比對檔案內容；網址會出現在公開的執行紀錄。
+
+演練結束會清空這個 bucket。如果還原到一半失敗，要先手動清空才能再跑。
+
+- **完成條件：** 執行紀錄最後顯示「通過」。
 
 ### 還原
 
