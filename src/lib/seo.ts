@@ -36,7 +36,8 @@ export const buildMetadata = ({
   const { filename, alt } = typeof image === 'object' ? (image ?? {}) : {};
   const url = filename && getFilePath(filename);
   return {
-    title,
+    // 不能回傳 undefined，否則會蓋掉 layout 的預設標題，頁面就沒有 <title>
+    title: title ?? { absolute: SITE.title },
     description,
     alternates: { canonical: path },
     openGraph: {
