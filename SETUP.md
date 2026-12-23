@@ -83,7 +83,7 @@
 ## 5. 建立 Netlify 站台並部署
 
 1. 建立 Netlify 站台，需要點數制（Credit-based）方案，免費方案可用。
-   - **連結 GitHub repo（建議）：** 從 Netlify 匯入新 repo，建置設定由 `netlify.toml` 提供，不用另外填。之後 push 到正式分支就會自動部署。**這種方式尚未實測**，第一次部署後要確認建置紀錄有跑 `npm run migrate`。
+   - **連結 GitHub repo（建議）：** 從 Netlify 匯入新 repo，建置設定由 `netlify.toml` 提供，不用另外填。之後 push 到正式分支就會自動部署。已有站台時，在 Project configuration → Developer settings → Repository 連結，環境變數與資料庫都會保留（2026-12-23 實測）。第一次部署後要確認建置紀錄有跑 `npm run migrate`。
    - **用 CLI（已實測）：** `netlify deploy --remote --prod`，在 Netlify 上建置。這會上傳整個資料夾，先確認不含 `.env*`。不要在 Mac 上建置後上傳本機成品，`sharp` 是分平台的原生套件。
 2. 設定環境變數：
 
