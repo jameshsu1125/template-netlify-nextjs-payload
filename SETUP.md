@@ -26,6 +26,7 @@
 | 9    | R2 CORS 加上後台網址       | 使用者           | 後台能上傳             |
 | 10   | 驗收                       | 使用者，AI 核對  | 發布、上傳、登出都正常 |
 | 11   | 自訂網域與開放收錄（選用） | 使用者           | 正式網址               |
+| 12   | 每日備份與還原演練         | 使用者，AI 協助  | Backblaze B2 裡的備份  |
 
 ## 1. 從模板建立新 repo
 
@@ -180,12 +181,78 @@ CORS 只接受完全相同的網址，所以 Netlify 的預覽部署網址無法
 - **開放搜尋引擎收錄：** 在 Netlify 設定 `SITE_URL`（例如 `https://www.<網域>`），重新部署。沒設時不開放收錄。
 - **完成條件：** 新網址的前台與後台都能使用，正式網址的 `robots.txt` 允許收錄。
 
+## 12. 每日備份與還原演練
+
+GitHub Actions 每天台灣時間凌晨 3:17 匯出資料庫，並把 R2 的檔案複製到 Backblaze B2。Netlify 內建的備份在免費方案只留 1 天，也不含 R2 檔案，不能取代這一步。
+
+**目前只在本機用模擬的儲存空間跑通，還沒接過真正的 B2 與 GitHub Actions。**
+
+### 建立 B2
+
+1. 註冊 Backblaze，建立 bucket：**Private**，並啟用 **Object Lock**，預設保留 30 天。保留期內，任何人都不能刪除或改掉備份（只能在建立 bucket 時啟用）。
+2. bucket 的 Lifecycle 加一條自訂規則，只套用到 `database/`，讓超過 30 天的資料庫備份自動清掉。不要套用到 `media/`，否則會刪掉仍在使用的檔案。
+3. 建立備份專用的金鑰。不要用網頁後台的「Read and Write」，沒有確認它是否含有永久刪除的權限；改用 B2 的指令工具，明確列出權限。使用者在自己的終端機執行（`b2 account authorize` 會要求輸入主金鑰）：
+
+   ```bash
+   brew install b2-tools
+   ```
+
+   ```bash
+   b2 account authorize
+   ```
+
+   ```bash
+   b2 key create --bucket <bucket 名稱> site-backup listBuckets,listFiles,readFiles,writeFiles
+   ```
+
+   輸出是金鑰 ID 和金鑰，只顯示一次。做完執行 `b2 account clear`，清掉本機的登入。
+
+   沒有 `deleteFiles`，這把金鑰就不能永久刪除檔案；Object Lock 到期後的舊附件也因此受到保護。
+
+### 設定 GitHub
+
+1. 在 Cloudflare 另外建立一組 R2 API Token：權限 **Object Read only**，範圍只選這個 bucket。不要沿用網站的金鑰。
+2. 把唯讀的資料庫連線字串直接存進 GitHub，不顯示在畫面上。使用者要先登入 `netlify` 與 `gh`，Site ID 在 Netlify 站台的 Project configuration：
+
+   ```bash
+   npx -y netlify-cli@latest api getSiteDatabase --data '{"site_id":"<Site ID>"}' | jq -r .connection_string | gh secret set BACKUP_DATABASE_URL
+   ```
+
+   2026-12-23 用這個 API 實測，拿到的是唯讀帳號 `netlifydb_readonly`。
+
+3. 在 GitHub repo 的 Settings → Secrets and variables → Actions，由使用者自己填其餘的 **Secrets**：
+
+   | Secret                                                   | 值                                                           |
+   | :------------------------------------------------------- | :----------------------------------------------------------- |
+   | `R2_ACCOUNT_ID`、`R2_BUCKET`                             | 和第 4 步相同                                                |
+   | `BACKUP_R2_ACCESS_KEY_ID`、`BACKUP_R2_SECRET_ACCESS_KEY` | 上面新建的唯讀金鑰                                           |
+   | `B2_ENDPOINT`                                            | B2 bucket 的 Endpoint，例如 `s3.us-west-004.backblazeb2.com` |
+   | `B2_BUCKET`、`B2_KEY_ID`、`B2_APPLICATION_KEY`           | B2 的 bucket 名稱與金鑰                                      |
+   | `BACKUP_PING_URL`（選用，建議設定）                      | 監控服務的通知網址，見下方                                   |
+
+4. 同一頁的 **Variables** 新增 `BACKUP_ENABLED`，值是 `true`。沒設時每日備份會直接略過。
+5. 到 Actions → Backup → Run workflow 手動執行一次。
+
+**太久沒備份的提醒：** 公開 repo 60 天沒有活動，GitHub 會自動停用排程，而且備份不會再執行。請用支援 heartbeat／cron 監控的服務建立一個每日檢查，把它的網址填進 `BACKUP_PING_URL`；備份成功才會通知它，太久沒收到就會提醒你。UptimeRobot 的免費方案不含這個功能。
+
+- **完成條件：** Backup 執行成功，B2 的 `database/` 有一個 `.dump` 檔，`media/` 的檔案和 R2 相同。
+
+### 還原
+
+還原只會寫進 `RESTORE_` 開頭的 secrets 指定的地方。**還沒確認：** Netlify 是否提供能從外部寫入的連線字串。目前實測拿到的是唯讀的，不能用來還原。拿不到時，先還原到 Netlify 以外的 PostgreSQL。
+
+**目標 bucket 有檔案，或資料庫任何一張表有內容，就會停止**，所以要用新的資料庫與空的 bucket。
+
+1. 準備目標：一個 PostgreSQL 18 以上的資料庫，以及一個空的 R2 bucket。如果是新的 Netlify 站台，先部署一次讓它建立資料庫，**還原完成前不要登入後台**，否則會建立管理員帳號而無法還原。
+2. 填 Secrets：`RESTORE_DATABASE_URL`（可寫入的連線字串）、`RESTORE_R2_ACCOUNT_ID`、`RESTORE_R2_BUCKET`、`RESTORE_R2_ACCESS_KEY_ID`、`RESTORE_R2_SECRET_ACCESS_KEY`（Object Read & Write）。
+3. Actions → Restore → Run workflow。備份檔名留空會用最新的一份。
+4. 還原後重新部署目標網站，更新頁面快取，再把 `RESTORE_` 的 secrets 刪掉。
+
+- **完成條件：** 目標網站看得到原本的活動，未登入的瀏覽器能下載它的附件，後台能新增內容。
+
 ## 日常維護
 
 - **新增後台人員：** Access 的允許名單和後台的「帳號」都要加。
 - **停用後台人員：** 先在後台取消「啟用」（立即失效），再從 Access 允許名單移除。
+- **輪替資料庫憑證後**，要更新 GitHub 的 `BACKUP_DATABASE_URL`，否則備份會失敗。
 - 請後台人員為信箱開啟兩步驟驗證，email 驗證碼的安全性取決於信箱本身。
-
-## 尚未完成
-
-- 備份與還原尚未完成，目前沒有自動備份。

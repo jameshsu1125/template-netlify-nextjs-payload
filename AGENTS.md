@@ -8,16 +8,16 @@
 
 **模板要保持通用**：客戶名稱、內容、網域不要寫死。網站名稱與主題只改 `src/settings/site.ts`。
 
-目前只有最小骨架。`events`／`pages` 資料模型、角色權限、預覽與附件公開規則已完成；公開頁面（首頁、活動列表與歷史活動、活動詳情、介紹頁、404）、SEO 與頁面快取已完成。後台登入（Cloudflare Access）與 R2 上傳已完成，並在 Netlify 測試站實測過；**自訂網域尚未測過**，測試時用 `workers.dev` 網址；測試站一直用 CLI 部署，**連結 GitHub 後 push 自動部署尚未測過**。尚未完成：備份。不要把這些寫成已完成。
+目前只有最小骨架。`events`／`pages` 資料模型、角色權限、預覽與附件公開規則已完成；公開頁面（首頁、活動列表與歷史活動、活動詳情、介紹頁、404）、SEO 與頁面快取已完成。後台登入（Cloudflare Access）與 R2 上傳已完成，並在 Netlify 測試站實測過；**自訂網域尚未測過**，測試時用 `workers.dev` 網址；測試站一直用 CLI 部署，**連結 GitHub 後 push 自動部署尚未測過**。備份與還原的流程已寫好，只在本機用模擬的儲存空間跑通，**尚未接過真正的 Backblaze B2 與 GitHub Actions**。不要把這些寫成已完成。
 
 ### 文件
 
-| 文件                                                             | 何時讀                                                                                          |
-| :--------------------------------------------------------------- | :---------------------------------------------------------------------------------------------- |
-| [SETUP.md](SETUP.md)                                             | 使用者要從模板開新網站、填環境變數、部署、設定 R2、後台登入或自訂網域時，先讀，再照步驟逐步帶領 |
-| [README.md](README.md)                                           | 給人看的總覽：本機啟動、角色、編輯流程、指令                                                    |
-| [src/settings/README.md](src/settings/README.md)                 | 改網站設定或主題時                                                                              |
-| [.claude/skills/shadcn/SKILL.md](.claude/skills/shadcn/SKILL.md) | 做 UI 前（見第 5 節）                                                                           |
+| 文件                                                             | 何時讀                                                                                                |
+| :--------------------------------------------------------------- | :---------------------------------------------------------------------------------------------------- |
+| [SETUP.md](SETUP.md)                                             | 使用者要從模板開新網站、填環境變數、部署、設定 R2、後台登入、自訂網域或備份時，先讀，再照步驟逐步帶領 |
+| [README.md](README.md)                                           | 給人看的總覽：本機啟動、角色、編輯流程、指令                                                          |
+| [src/settings/README.md](src/settings/README.md)                 | 改網站設定或主題時                                                                                    |
+| [.claude/skills/shadcn/SKILL.md](.claude/skills/shadcn/SKILL.md) | 做 UI 前（見第 5 節）                                                                                 |
 
 ## 2. 環境
 
@@ -125,6 +125,17 @@
 - `npm run build` 會讀資料庫，要先執行 `npm run db`，資料表也要是最新的。
 - 每頁用 `src/lib/seo.ts` 的 `buildMetadata` 產生標題、描述、固定網址與分享預覽；描述取自內文開頭。
 - 預設不讓搜尋引擎收錄；要有 `SITE_URL` 而且是 Netlify 正式部署才開放（`next.config.ts`）。值在建置時寫入，改了要重新部署。
+
+### 備份與還原
+
+腳本在 `scripts/backup/`，由 `.github/workflows/backup.yml`（每日）與 `restore.yml`（手動）執行；設定步驟見 [SETUP.md](SETUP.md) 第 12 步。
+
+- Netlify 線上是 PostgreSQL 18，本機與 CI 是 17。`pg_dump` 不能比伺服器舊，版本寫在 `install-tools.sh`；Netlify 升級時要一起升。
+- 備份用唯讀帳號，它讀不到序號（sequence）的目前值，所以匯出時略過 `*_seq`，還原後由 `reset-sequences.sql` 依最大的 id 重設。兩邊要一起改。
+- 先匯出資料庫再複製檔案，順序不要對調，否則備份裡的內容可能缺檔。
+- 複製檔案用 `rclone copy`，**不要改成 `sync`**，否則網站上誤刪的檔案也會從備份消失。
+- repo 是公開的：執行紀錄不能出現檔名、連線字串或資料內容，也不要把備份存成 artifact。rclone 一律透過 `run_rclone` 執行，它只印錯誤代碼。
+- 還原只接受空的目標，不要加上強制覆蓋的選項。
 
 ## 3. 結構
 

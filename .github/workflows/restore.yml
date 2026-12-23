@@ -1,0 +1,35 @@
+name: Restore
+
+# 只能手動執行。還原到 RESTORE_ 開頭的 secrets 指定的資料庫與 bucket，目標已有內容就會停止
+on:
+  workflow_dispatch:
+    inputs:
+      dump:
+        description: 備份檔名，例如 20260101T190000Z.dump；留空用最新的
+        required: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: restore
+
+jobs:
+  restore:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - run: scripts/backup/install-tools.sh
+      - run: scripts/backup/restore.sh "$DUMP"
+        env:
+          DUMP: ${{ inputs.dump }}
+          RESTORE_DATABASE_URL: ${{ secrets.RESTORE_DATABASE_URL }}
+          RESTORE_R2_ACCOUNT_ID: ${{ secrets.RESTORE_R2_ACCOUNT_ID }}
+          RESTORE_R2_BUCKET: ${{ secrets.RESTORE_R2_BUCKET }}
+          RESTORE_R2_ACCESS_KEY_ID: ${{ secrets.RESTORE_R2_ACCESS_KEY_ID }}
+          RESTORE_R2_SECRET_ACCESS_KEY: ${{ secrets.RESTORE_R2_SECRET_ACCESS_KEY }}
+          B2_ENDPOINT: ${{ secrets.B2_ENDPOINT }}
+          B2_BUCKET: ${{ secrets.B2_BUCKET }}
+          B2_KEY_ID: ${{ secrets.B2_KEY_ID }}
+          B2_APPLICATION_KEY: ${{ secrets.B2_APPLICATION_KEY }}
